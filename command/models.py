@@ -1,5 +1,7 @@
 from django.db import models
 import uuid
+from django.core.exceptions import ValidationError
+
 
 
 # Create your models here.
@@ -18,28 +20,39 @@ class Device(models.Model):
     device_type = models.ForeignKey(DeviceType, on_delete=models.CASCADE, null=True)
     is_itself = models.BooleanField(default=False)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['is_itself'],
+                condition=models.Q(is_itself=True),
+                name='unique_is_itself_device',
+            )
+        ]
+    
     def __str__(self):
         return self.name
 
+    def clean(self):
+        super().clean()
+        if self.is_itself and Device.objects.filter(is_itself=True).exclude(pk=self.pk).exists():
+            raise ValidationError("A Device already exists that is a reference to itself.  Device was not saved.")
+        
+        
+
     def save(self, *args, **kwargs):
-        if (self.is_itself and not Device.objects.filter(is_itself=True).exists()) or not self.is_itself or self.id:
-            super().save(*args, **kwargs)
-        else:
-            raise Exception("A Device already exists that is a reference to itself.  Device was not saved.")
-
-        def create_func(name, read_write):
-            func = Function()
-            func.name = name
-            func.read_write = read_write
-            func.active = True
-            func.args = []
-            func.remote = True
-            func.asyncro = False
-            func.device = self
-            func.save()
-        if self.functions.filter(name='read_functions', device=self).count() == 0:
-            create_func('read_functions', Function.ReadWriteChoices.READ)
-
+        self.clean()
+        super().save(self, *args, **args)
+        Function.objects.get_or_create(
+            device=self,
+            name='read_functions',
+            defaults={
+                'read_write': Function.ReadWriteChoices.READ,
+                'active': True,
+                'args': [],
+                'remote': True,
+                'asyncro': False,
+            },
+        )
 
 class Function(models.Model):
 
