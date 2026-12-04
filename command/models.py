@@ -62,7 +62,7 @@ class Function(models.Model):
         WRITE = 2
     name = models.CharField(max_length=100)
     args = models.JSONField(default=[], blank=True)  # Dictionary of the args and kwargs
-    device = models.ForeignKey(Device, on_delete=models.CASCADE, null=True, blank=True, related_name='functions')
+    device = models.ForeignKey(Device, on_delete=models.CASCADE, related_name='functions')
     remote = models.BooleanField(default=False)
     asyncro = models.BooleanField(default=False)
     response_timeout = models.IntegerField(default=10)
@@ -71,7 +71,8 @@ class Function(models.Model):
     
 
     class Meta:
-        unique_together = ('name', 'device')
+        #unique_together = ('name', 'device')
+        models.UniqueConstraint(fields=['name', 'device'], name='unique_function_per_device')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
