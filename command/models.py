@@ -36,12 +36,12 @@ class Device(models.Model):
         super().clean()
         if self.is_itself and Device.objects.filter(is_itself=True).exclude(pk=self.pk).exists():
             raise ValidationError("A Device already exists that is a reference to itself.  Device was not saved.")
-        
-        
+ 
 
     def save(self, *args, **kwargs):
         self.clean()
-        super().save(self, *args, **args)
+        super().save(*args, **kwargs)  #No self as parameter to allow updates.
+        print('Im about to create the read function if it doesnt exist')
         Function.objects.get_or_create(
             device=self,
             name='read_functions',
@@ -68,10 +68,14 @@ class Function(models.Model):
     response_timeout = models.IntegerField(default=10)
     active = models.BooleanField(default=True)
     read_write = models.IntegerField(default=ReadWriteChoices.NONE, choices=ReadWriteChoices.choices)
-    value = 'not queried'
+    
 
     class Meta:
         unique_together = ('name', 'device')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.value = 'not queried'
 
     def __str__(self):
         return str(self.device) + ' : ' + self.name
