@@ -16,7 +16,7 @@ class FunctionAdmin(admin.ModelAdmin):
 
 @admin.register(Device)
 class DeviceAdmin(admin.ModelAdmin):
-    list_display = ('name', 'device_id')
+    list_display = ('id','name', 'device_id')
 
 
 @admin.register(DeviceType)
